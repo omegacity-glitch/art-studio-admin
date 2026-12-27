@@ -1,0 +1,20 @@
+name = "art-studio-admin"
+main = "src/worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = false
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+[vars]
+APP_MODE = "production"
+ACCESS_TEAM_DOMAIN = "REPLACE_TEAM.cloudflareaccess.com"
+ACCESS_AUD = "REPLACE_ACCESS_AUDIENCE"
+[[d1_databases]]
+binding = "DB"
+database_name = "art-studio-production"
+database_id = "REPLACE_D1_DATABASE_ID"
+migrations_dir = "migrations"
+[[r2_buckets]]
+binding = "SIGNATURES"
+bucket_name = "art-studio-production-signatures"

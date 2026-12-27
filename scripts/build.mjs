@@ -1,0 +1,38 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const root=new URL('../',import.meta.url);
+const source=fs.readFileSync(new URL('index.html',root),'utf8');
+function replace(s,old,value){if(!s.includes(old))throw new Error('Prototype changed: '+old.slice(0,100));return s.replace(old,value)}
+let demo=source;
+demo=replace(demo,"const KEY='art-studio-v1.3'","const KEY='art-studio-public-demo-v1'");
+demo=replace(demo,'<span class="muted" id="currentDate"></span>','<span class="badge warn">公開 Demo・僅限假資料</span><span class="muted" id="currentDate"></span>');
+demo=replace(demo,"本機管理版本","公開測試版");
+demo=replace(demo,"目前包含示範資料。可至系統設定清除範例並開始正式使用。","目前是公開測試版。請勿填寫真實學生姓名、聯絡方式或真實簽名；資料只存在此瀏覽器。");
+demo=replace(demo,"+btn('匯出 JSON 備份','exportData()')+'<button onclick=\"document.querySelector(\\'#importFile\\').click()\">匯入 JSON 備份</button><input type=\"file\" accept=\".json\" hidden id=\"importFile\" onchange=\"importData(this)\">'+btn('載入示範資料','demoData()')","+btn('載入示範資料','demoData()')");
+demo=replace(demo,"資料保留在此瀏覽器。請定期下載備份至安全位置。","此為公開 Demo，僅允許假資料。所有測試紀錄保存在目前瀏覽器，與正式系統完全隔離。");
+demo=replace(demo,"清除資料前請先備份；匯入會覆寫目前資料。","可隨時清除所有本機測試資料。");
+demo=replace(demo,"資料保存在目前瀏覽器。建議先新增教師","僅供公開測試，資料保存在目前瀏覽器，請勿輸入真實學生資料及簽名。建議先新增教師");
+// Always visibly identify demo and initialize synthetic records on first visit.
+demo=replace(demo,"render();\n</script>","if(!localStorage.getItem(KEY))demoData();else render();\n</script>");
+let prod=source;
+prod=replace(prod,"const KEY='art-studio-v1.3';","const KEY=null;");
+prod=replace(prod,"let db;try{db=JSON.parse(localStorage.getItem(KEY))||initial()}catch{db=initial()}","let db=initial();");
+prod=replace(prod,"本機管理版本","正式營運版");
+prod=replace(prod,"自動儲存","正在連線");
+prod=replace(prod,"function syncPlans(date=today()){","function syncPlans(date=today()){if(KEY===null)return;");
+prod=replace(prod,"function save(){try{","function save(){if(KEY===null)return true;try{");
+prod=replace(prod,"<span class=\"muted\" id=\"currentDate\"></span>","<span class=\"muted\" id=\"sessionUser\"></span><span class=\"muted\" id=\"currentDate\"></span>");
+prod=replace(prod,"['全部',...db.classes].map(c=>'<button class=\"'+(cls===c?'active':'')+'\" onclick=\"cls=\\''+E(c)+'\\';render()\">","['全部',...db.classes].map((c,i)=>'<button class=\"'+(cls===c?'active':'')+'\" onclick=\"cls=[\\'全部\\',...db.classes]['+i+'];render()\">");
+prod=replace(prod,"async e=>{e.preventDefault();try{if(!submit)return;","async e=>{e.preventDefault();try{if(!submit)return;if(KEY===null){await submitServer(e.target);return;}");
+prod=replace(prod,"function modal(title,html,submit,submitLabel='儲存'){","function modal(title,html,submit,submitLabel='儲存'){serverAction=null;");
+prod=replace(prod,"function showHelp(){modal('使用說明',","function showHelp(){if(KEY===null){modal('使用說明','<p>正式營運資料儲存在雲端。請使用已授權的帳號，若有其他裝置更新將提示重新整理。</p><p>畫材費方案結束才結算，簽名僅供授權人員查閱。</p>',null);return}modal('使用說明',");
+prod=replace(prod,"render();\n</script>",fs.readFileSync(new URL('production-client.js',new URL('scripts/',root)),'utf8')+"\n</script>");
+fs.mkdirSync(new URL('demo/',root),{recursive:true});fs.mkdirSync(new URL('public/',root),{recursive:true});
+fs.writeFileSync(new URL('demo/index.html',root),demo);
+prod=prod.replaceAll('onclick="','data-onclick="').replaceAll('onchange="','data-onchange="').replaceAll('oninput="','data-oninput="').replaceAll("[onclick", "[data-onclick").replaceAll("getAttribute('onclick')","getAttribute('data-onclick')");
+const script=prod.match(/<script>([\s\S]*?)<\/script>/);
+if(!script)throw Error('Missing application script');
+fs.writeFileSync(new URL('public/app.js',root),script[1]);
+prod=prod.replace(script[0],'<script src="/app.js" defer></script>');
+fs.writeFileSync(new URL('public/index.html',root),prod);
+console.log('Built isolated demo/ and public/ production assets');
